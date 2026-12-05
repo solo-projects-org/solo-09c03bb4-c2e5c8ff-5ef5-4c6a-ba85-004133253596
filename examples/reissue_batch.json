@@ -1,0 +1,17 @@
+{
+  "batch_no": "RA-BATCH-001",
+  "batch_name": "补发复盘专项·原批 A（6 张 / 5 点）",
+  "description": "承包方最初导入的初审第 0 版。RA1/RA2 与另一批 B 的 RB1 同属 R-SEG-01 的 P1 点，用于验证同点跨批归并。",
+  "photos": [
+    {"photo_code": "RA1", "segment": "R-SEG-01", "point_id": "P1", "old_pred": "有裂缝", "new_pred": "有裂缝", "initial_label": "有裂缝"},
+    {"photo_code": "RA2", "segment": "R-SEG-01", "point_id": "P1", "old_pred": "无裂缝", "new_pred": "无裂缝", "initial_label": "无裂缝"},
+
+    {"photo_code": "RA3", "segment": "R-SEG-01", "point_id": "P2", "old_pred": "有裂缝", "new_pred": "无裂缝", "initial_label": "有裂缝"},
+
+    {"photo_code": "RA4", "segment": "R-SEG-01", "point_id": "P3", "old_pred": "有裂缝", "new_pred": "有裂缝", "initial_label": "无裂缝"},
+
+    {"photo_code": "RA5", "segment": "R-SEG-01", "point_id": "P4", "old_pred": "无裂缝", "new_pred": "无裂缝", "initial_label": "无裂缝"},
+
+    {"photo_code": "RA6", "segment": "R-SEG-01", "point_id": "P5", "old_pred": "有裂缝", "new_pred": "有裂缝", "initial_label": "缺报"}
+  ]
+}

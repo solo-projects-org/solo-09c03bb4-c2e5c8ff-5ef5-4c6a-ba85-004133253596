@@ -1,0 +1,9 @@
+{
+  "batch_no": "RB-BATCH-002",
+  "batch_name": "同点对照批 B（2 张 / 2 点）",
+  "description": "另一导入批：RB1 与批 A 的 RA1/RA2 同在 P1 点；RB2 独占 P6（补发 A 不应重算 P6）。",
+  "photos": [
+    {"photo_code": "RB1", "segment": "R-SEG-01", "point_id": "P1", "old_pred": "无裂缝", "new_pred": "无裂缝", "initial_label": "无裂缝"},
+    {"photo_code": "RB2", "segment": "R-SEG-01", "point_id": "P6", "old_pred": "无裂缝", "new_pred": "无裂缝", "initial_label": "无裂缝"}
+  ]
+}

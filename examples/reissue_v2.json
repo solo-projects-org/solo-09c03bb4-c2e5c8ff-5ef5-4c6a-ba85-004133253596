@@ -1,0 +1,12 @@
+{
+  "base_revision": 1,
+  "note": "承包方补发第 2 版初审标签（演示交错提交：期间 RA2 已有人工更正）",
+  "photos": [
+    {"photo_code": "RA1", "initial_label": "有裂缝"},
+    {"photo_code": "RA2", "initial_label": "无裂缝"},
+    {"photo_code": "RA3", "initial_label": "无裂缝"},
+    {"photo_code": "RA4", "initial_label": "有裂缝"},
+    {"photo_code": "RA5", "initial_label": "无裂缝"},
+    {"photo_code": "RA6", "initial_label": "有裂缝"}
+  ]
+}

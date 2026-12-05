@@ -17,7 +17,7 @@ from fastapi.responses import JSONResponse
 from . import services
 from .config import API_TITLE, API_VERSION
 from .db import connect, get_db, init_db
-from .schemas import CorrectRequest, ImportRequest, WithdrawRequest
+from .schemas import CorrectRequest, ImportRequest, ReissueRequest, WithdrawRequest
 
 
 @asynccontextmanager
@@ -70,11 +70,15 @@ def root():
         "endpoints": [
             "GET  /health",
             "GET  /api/meta",
-            "GET  /api/segments",
+            "GET  /api/batches",
+            "GET  /api/batches/{batch_ref}",
             "POST /api/import",
+            "POST /api/batches/{batch_id}/initial-revisions",
+            "POST /api/initial-labels/reissue",
             "POST /api/labels/correct",
             "POST /api/labels/withdraw",
             "GET  /api/labels/edits",
+            "GET  /api/segments",
             "GET  /api/review/statistics?segment=...",
             "GET  /api/review/points?segment=...",
             "POST /api/admin/reset",
@@ -106,8 +110,51 @@ def segments(conn=Depends(get_db)):
 
 @app.post("/api/import", tags=["data"])
 def import_batch(req: ImportRequest, conn=Depends(get_db)):
-    """导入一批照片。整批校验、整批事务：任何编号重复/取值非法都不写入。"""
+    """导入一批照片。整批校验、整批事务：任何编号重复/取值非法都不写入。
+
+    导入成功后该批初审记为第 0 版（initial_revision=0），导入时的初审值
+    原样保存在 initial_label_values(version=0)。
+    """
     return services.import_photos(conn, req.model_dump())
+
+
+@app.get("/api/batches", tags=["batches"])
+def list_batches(conn=Depends(get_db)):
+    """批次查询：每个导入批次的批号、照片/点数与**现行初审版号** initial_revision
+    （原批为 0，每次补发受理 +1）及各版次清单。"""
+    return services.list_batches(conn)
+
+
+@app.get("/api/batches/{batch_ref}", tags=["batches"])
+def get_batch(batch_ref: str, conn=Depends(get_db)):
+    """单个批次详情：现行初审版号、版次历史，以及每张照片的第 0 版初审值、
+    现行初审值、现行标签与最近一次改标流水。batch_ref 可为数字 id、batch_no 或批次名。"""
+    return services.get_batch(conn, batch_ref)
+
+
+@app.post("/api/batches/{batch_id}/initial-revisions", tags=["batches"])
+def reissue_batch_initial_revision(
+    batch_id: str, req: ReissueRequest, conn=Depends(get_db)
+):
+    """承包方补发某批全部照片的新初审标签（规范路径）。
+
+    路径中的 batch_id 可以是数字批次 id，也可以是导入批号 batch_no 或批次名
+    （服务层统一解析）。请求体必须带 `base_revision`（所见初审版号，原批为 0）
+    与覆盖该批全部照片的 `photos: [{photo_code, initial_label}]`。缺号/重号/
+    混入其他批/版号过期/取值非法时整批退回（版号过期为 409，其余校验为 400），
+    标签、版号与统计照旧。受理后版号 +1：最近一次改标为 correct 的照片保留
+    现行标签（同值更正也算），其余照片跟随新初审；只重算该批涉及的点。
+    """
+    return services.reissue_initial_labels(
+        conn, req.model_dump(exclude_none=True), path_batch_ref=batch_id
+    )
+
+
+@app.post("/api/initial-labels/reissue", tags=["batches"])
+def reissue_initial_labels(req: ReissueRequest, conn=Depends(get_db)):
+    """补发初审标签的另一种入口：批次定位放在请求体（batch_id / batch_no /
+    batch_name 任选），其余语义与 POST /api/batches/{batch_id}/initial-revisions 相同。"""
+    return services.reissue_initial_labels(conn, req.model_dump(exclude_none=True))
 
 
 @app.post("/api/labels/correct", tags=["labels"])

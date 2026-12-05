@@ -1,0 +1,12 @@
+{
+  "base_revision": 0,
+  "note": "承包方补发第 1 版初审标签（RA-BATCH-001 全批 6 张）",
+  "photos": [
+    {"photo_code": "RA1", "initial_label": "无裂缝"},
+    {"photo_code": "RA2", "initial_label": "无裂缝"},
+    {"photo_code": "RA3", "initial_label": "无裂缝"},
+    {"photo_code": "RA4", "initial_label": "有裂缝"},
+    {"photo_code": "RA5", "initial_label": "无裂缝"},
+    {"photo_code": "RA6", "initial_label": "无裂缝"}
+  ]
+}

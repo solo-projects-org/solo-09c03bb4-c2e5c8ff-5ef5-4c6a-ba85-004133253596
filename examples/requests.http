@@ -100,3 +100,165 @@ Content-Type: application/json
 
 ### 17. 交互式 OpenAPI 文档（浏览器打开）
 GET {{baseUrl}}/docs
+
+# ===========================================================================
+# 补发初审版号（reissue）：承包方补发某批全部照片的新初审标签
+# 配套数据文件：examples/reissue_batch.json（原批 A，批号 RA-BATCH-001）
+#              examples/reissue_other_batch.json（同点对照批 B）
+#              examples/reissue_v1.json / reissue_v2.json（补发请求体）
+# 完整带断言试跑： python3 examples/reissue_demo.py
+# curl 序列：      bash examples/reissue_curl.sh {{baseUrl}}
+# ===========================================================================
+
+### 18. 批次查询：所有导入批次及其现行初审版号 initial_revision（原批=0，受理+1）
+GET {{baseUrl}}/api/batches
+
+### 19. 单个批次详情（可用数字 id，也可用 batch_no / 批次名）：版次历史 + 每照片状态
+GET {{baseUrl}}/api/batches/RA-BATCH-001
+
+### 20. 导入补发专项原批 A（第 0 版）与同点对照批 B（重复试跑前先执行 #2 reset）
+POST {{baseUrl}}/api/import
+Content-Type: application/json; charset=utf-8
+
+< ./reissue_batch.json
+
+POST {{baseUrl}}/api/import
+Content-Type: application/json; charset=utf-8
+
+< ./reissue_other_batch.json
+
+### 21. 补发前人工更正（RA4 是同值更正，照样计入“最近改标=correct”）
+POST {{baseUrl}}/api/labels/correct
+Content-Type: application/json; charset=utf-8
+
+{
+  "note": "补发前人工更正",
+  "items": [
+    {"photo_code": "RA3", "label": "无裂缝"},
+    {"photo_code": "RA4", "label": "无裂缝"},
+    {"photo_code": "RA5", "label": "有裂缝"}
+  ]
+}
+
+### 22. 【补发 API·规范路径】凭批次数字 id + 所见版号 base_revision=0 提交全批新标签
+# 等价于把 reissue_v1.json 作为 body 文件：
+#   curl -X POST {{baseUrl}}/api/batches/1/initial-revisions \
+#        -H 'Content-Type: application/json' --data-binary @reissue_v1.json
+POST {{baseUrl}}/api/batches/1/initial-revisions
+Content-Type: application/json; charset=utf-8
+
+< ./reissue_v1.json
+
+### 23. 补发后撤回：RA1 在补发后被临时更正，撤回后回到【新初审 v1=无裂缝】
+POST {{baseUrl}}/api/labels/correct
+Content-Type: application/json; charset=utf-8
+
+{
+  "items": [{"photo_code": "RA1", "label": "有裂缝"}],
+  "note": "补发后临时更正"
+}
+
+POST {{baseUrl}}/api/labels/withdraw
+Content-Type: application/json; charset=utf-8
+
+{
+  "photo_codes": ["RA1"],
+  "note": "撤回 RA1：应恢复为补发后的新初审（不是第 0 版）"
+}
+
+### 24. 整批退回示范（现行版号已为 1；以下请求均不改变标签/版号/统计）
+# 24a. 重号 -> 400 duplicate_photo_codes
+POST {{baseUrl}}/api/batches/1/initial-revisions
+Content-Type: application/json; charset=utf-8
+
+{
+  "base_revision": 1,
+  "photos": [
+    {"photo_code": "RA1", "initial_label": "无裂缝"},
+    {"photo_code": "RA1", "initial_label": "有裂缝"}
+  ]
+}
+
+# 24b. 缺号（漏 RA3）-> 400 missing_photo_codes
+POST {{baseUrl}}/api/batches/1/initial-revisions
+Content-Type: application/json; charset=utf-8
+
+{
+  "base_revision": 1,
+  "photos": [
+    {"photo_code": "RA1", "initial_label": "无裂缝"},
+    {"photo_code": "RA2", "initial_label": "无裂缝"},
+    {"photo_code": "RA4", "initial_label": "有裂缝"},
+    {"photo_code": "RA5", "initial_label": "无裂缝"},
+    {"photo_code": "RA6", "initial_label": "无裂缝"}
+  ]
+}
+
+# 24c. 混入其他批照片 RB1（属于 RB-BATCH-002）-> 400 foreign_photo_codes
+POST {{baseUrl}}/api/batches/1/initial-revisions
+Content-Type: application/json; charset=utf-8
+
+{
+  "base_revision": 1,
+  "photos": [
+    {"photo_code": "RA1", "initial_label": "无裂缝"},
+    {"photo_code": "RA2", "initial_label": "无裂缝"},
+    {"photo_code": "RA3", "initial_label": "无裂缝"},
+    {"photo_code": "RA4", "initial_label": "有裂缝"},
+    {"photo_code": "RA5", "initial_label": "无裂缝"},
+    {"photo_code": "RA6", "initial_label": "无裂缝"},
+    {"photo_code": "RB1", "initial_label": "无裂缝"}
+  ]
+}
+
+# 24d. 版号过期（仍报 0，现行已是 1）-> 409 initial_revision_stale
+POST {{baseUrl}}/api/batches/1/initial-revisions
+Content-Type: application/json; charset=utf-8
+
+< ./reissue_v1.json
+
+### 25. 交错：先更正 RA2，再以 base_revision=1 受理第 2 版（RA2 保留现行“有”）
+POST {{baseUrl}}/api/labels/correct
+Content-Type: application/json; charset=utf-8
+
+{
+  "items": [{"photo_code": "RA2", "label": "有裂缝"}],
+  "note": "v2 受理前的交错更正"
+}
+
+POST {{baseUrl}}/api/batches/1/initial-revisions
+Content-Type: application/json; charset=utf-8
+
+< ./reissue_v2.json
+
+### 26. 撤回 RA4 的同值更正 -> 回到第 2 版新初审（有裂缝）
+POST {{baseUrl}}/api/labels/withdraw
+Content-Type: application/json; charset=utf-8
+
+{
+  "photo_codes": ["RA4"],
+  "note": "撤回 RA4 同值更正，回到 v2 新初审"
+}
+
+### 27. 补发别名入口（批次定位放 body；版号字段可用 seen_revision）受理第 3 版
+POST {{baseUrl}}/api/initial-labels/reissue
+Content-Type: application/json; charset=utf-8
+
+{
+  "batch_no": "RA-BATCH-001",
+  "seen_revision": 2,
+  "note": "别名入口受理第 3 版（标签与 v2 相同）",
+  "photos": [
+    {"photo_code": "RA1", "initial_label": "有裂缝"},
+    {"photo_code": "RA2", "initial_label": "无裂缝"},
+    {"photo_code": "RA3", "initial_label": "无裂缝"},
+    {"photo_code": "RA4", "initial_label": "有裂缝"},
+    {"photo_code": "RA5", "initial_label": "无裂缝"},
+    {"photo_code": "RA6", "initial_label": "有裂缝"}
+  ]
+}
+
+### 28. 补发后的复盘统计与批次版号核对
+GET {{baseUrl}}/api/review/statistics?segment=R-SEG-01
+GET {{baseUrl}}/api/batches/RA-BATCH-001
+GET {{baseUrl}}/api/labels/edits?photo_code=RA1

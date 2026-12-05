@@ -39,5 +39,22 @@ services:
       API_BASE_URL: http://api:8000
     command: ["python", "examples/demo.py", "--base-url", "http://api:8000"]
 
+  # 一次性试跑容器：补发初审版号全流程（v0->v1->v2->v3、整批退回四类、
+  # 人工更正保留、撤回回到新初审、交错与并发），内含 124 条断言。
+  # 用：docker compose run --rm reissue-seed
+  # 或：docker compose --profile reissue up --build
+  # （独立 profile：两个演示脚本开头都会 reset，不宜与 demo-seed 同时跑）
+  reissue-seed:
+    build: .
+    image: crack-review-api:1.0.0
+    profiles: ["reissue"]
+    container_name: crack-review-reissue-demo
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      API_BASE_URL: http://api:8000
+    command: ["python", "examples/reissue_demo.py", "--base-url", "http://api:8000"]
+
 volumes:
   review-data:
